@@ -1,0 +1,27 @@
+# Docker image to build c3c + cono on a glibc host (Alpine musl cannot build
+# c3c from source: missing lld headers + empty static LLVM archives).
+FROM ubuntu:22.04 AS builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential cmake git clang libcurl4-openssl-dev libzstd-dev \
+        libuv1-dev libxml2-dev ca-certificates \
+        && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /code
+
+# 1. Build c3c from source
+RUN git clone --depth 1 https://github.com/c3lang/c3c.git c3c-src \
+    && cd c3c-src \
+    && cmake -B build -S . -DC3_FETCH_LLVM=ON -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build build -j"$(nproc)"
+
+# 2. Copy cono sources
+COPY cono /code/cono
+
+# 3. Build vendor deps + cono
+RUN cd /code/cono/vendor/c3co && /code/c3c-src/build/c3c build \
+    && cd /code/cono/vendor/c3io && /code/c3c-src/build/c3c build \
+    && cd /code/cono && /code/c3c-src/build/c3c build \
+    && /code/c3c-src/build/c3c compile-test -O0 test/
+
+CMD ["/bin/bash"]

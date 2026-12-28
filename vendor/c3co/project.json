@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/c3lang/c3c/refs/heads/master/resources/project_schema.json",
+  "langrev": "1",
+  "authors": [
+    "Shishant Biswas <shishantbiswas@gmail.com>"
+  ],
+  "version": "0.1.0",
+  "warnings": [
+    "no-unused"
+  ],
+  "sources": [
+    "*"
+  ],
+  "c-sources": [
+    "libco.c"
+  ],
+  "output": "build",
+  "targets": {
+    "c3co": {
+      "type": "static-lib",
+      "linked-libraries": []
+    }
+  },
+  "link-libc": true
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://raw.githubusercontent.com/c3lang/c3c/refs/heads/master/resources/project_schema.json",
+  "langrev": "1",
+  "warnings": [
+    "no-unused"
+  ],
+  "dependency-search-paths": [
+    "lib",
+    "vendor"
+  ],
+  "dependencies": [
+    "c3io",
+    "c3co"
+  ],
+  "authors": [
+    "cono project"
+  ],
+  "version": "0.1.0",
+  "sources": [
+    "src/**",
+    "lib/cono-uv/**",
+    "vendor/c3io/src/**",
+    "vendor/c3co/**"
+  ],
+  "test-sources": [
+    "test/**"
+  ],
+  "output": "build",
+  "linker-search-paths": [
+    "vendor/c3co/build"
+  ],
+  "linked-libraries": [
+    "-l:c3co.a",
+    "-luv"
+  ],
+  "targets": {
+    "cono": {
+      "sources": [
+        "src/cono.c3"
+      ],
+      "type": "executable"
+    },
+    "lib": {
+      "type": "static-lib"
+    }
+  },
+  "cpu": "generic",
+  "opt": "O0"
+}

@@ -1,0 +1,68 @@
+// co.c3i
+// C3 FFI bindings for libco
+// https://github.com/lib-co/libco
+
+// co.c3l> nm ./build/c3co.a | grep "co_"
+// 00000000000012a2 T co_active
+// 0000000000000000 b co_active_buffer
+// 0000000000000200 b co_active_handle
+// 00000000000013fa T co_create
+// 000000000000143d T co_delete
+// 00000000000012c9 T co_derive
+// 0000000000001272 t co_init
+// 0000000000001494 T co_serializable
+// 0000000000000208 b co_swap
+// 0000000000000000 t co_swap_function
+// 0000000000001458 T co_switch
+module co;
+
+/**
+ * libco context type (opaque pointer)
+ */
+alias CoThread = void;
+
+/**
+ * Coroutine function type
+ */
+alias CoFn = fn void(void*);
+
+/**
+ * Derives a fiber from existing memory.
+ * @param memory : "Pointer to allocated memory for stack"
+ * @param size : "Stack size"
+ * @param t : "Entry function"
+ * @return "Pointer to the fiber context"
+ */
+extern fn CoThread* co_derive(void* memory, uint size, CoFn t) @cname("co_derive");
+
+/**
+ * Creates a new fiber.
+ * @param size : "stack size in bytes (e.g., 64 * 1024)"
+ * @param t : "pointer to a function returning void"
+ * @return "Pointer to the new fiber context"
+ */
+extern fn CoThread* co_create(uint size, CoFn t) @cname("co_create");
+
+/**
+ * Switches execution to another fiber.
+ * @param fiber : "Fiber to switch to"
+ */
+extern fn void co_switch(CoThread* fiber) @cname("co_switch");
+
+/**
+ * Deletes a fiber and frees its stack.
+ * @param fiber : "Fiber to delete"
+ */
+extern fn void co_delete(CoThread* fiber) @cname("co_delete");
+
+/**
+ * Returns the current fiber context.
+ * @return "Current active fiber"
+ */
+extern fn CoThread* co_active() @cname("co_active");
+
+/**
+ * Checks if the fiber implementation is serializable.
+ * @return "1 if serializable, 0 otherwise"
+ */
+extern fn int co_serializable() @cname("co_serializable");

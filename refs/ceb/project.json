@@ -1,0 +1,42 @@
+{
+  "$schema": "https://raw.githubusercontent.com/c3lang/c3c/refs/heads/master/resources/project_schema.json",
+  "langrev": "1",
+  "warnings": [
+    "no-unused"
+  ],
+  "dependency-search-paths": [
+    "lib"
+  ],
+  "dependencies": [
+    "c3io",
+    "c3co"
+  ],
+  "authors": [
+    "Shishant Biswas <shishantbiswas@gmail.com>"
+  ],
+  "version": "0.1.1",
+  "sources": [
+    "src/**",
+    "lib/c3io.c3l/src/**",
+    "lib/c3co.c3l/**"
+  ],
+  "test-sources": [
+    "test/**"
+  ],
+  "output": "build",
+  "linker-search-paths": ["lib/c3co.c3l/build"],
+  "linked-libraries": ["-l:c3co.a"],
+  "targets": {
+    "web": {
+      "sources": [
+        "src/examples/demo.c3"
+      ],
+      "type": "executable"
+    },
+    "ceb": {
+      "type": "static-lib"
+    }
+  },
+  "cpu": "generic",
+  "opt": "O0"
+}

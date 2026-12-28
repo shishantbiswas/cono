@@ -1,0 +1,28 @@
+{
+  "provides": "c3co",
+  "targets": {
+    "macos-x64": {
+      "link-args": [],
+      "dependencies": [],
+      "linked-libraries": []
+    },
+    "macos-aarch64": {
+      "link-args": [],
+      "dependencies": [],
+      "linked-libraries": []
+    },
+    "linux-x64": {
+      "link-args": [],
+      "dependencies": [],
+      "linked-libraries": []
+    },
+    "linux-aarch64": {
+      "link-args": [],
+      "dependencies": [],
+      "linked-libraries": []
+    },
+    "windows-x64": {
+      "linked-libraries": []
+    }
+  }
+}

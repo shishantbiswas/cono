@@ -71,12 +71,12 @@ fn void on_alloc_internal(uv::Handle* handle, usz suggested_size, uv::Buf* buf)
     else
     {
         // Default allocation
-        buf.base = mem::new_array(char, suggested_size);
+        buf.base = mem::new_array(char, (long)suggested_size);
         buf.len = suggested_size;
     }
 }
 
-fn void on_recv_internal(uv::Udp* handle, isz nread, uv::Buf* buf, uv::Sockaddr* addr, uint flags)
+fn void on_recv_internal(uv::Udp* handle, long nread, uv::Buf* buf, uv::Sockaddr* addr, uint flags)
 {
     UdpSocket* socket = uv::handle_get(UdpSocket, handle);
 
@@ -226,7 +226,7 @@ fn void UdpSocket.send(&self, String ip, int port, char[] data,
 
     // Prepare buffer (copy data so it stays valid until send completes)
     ctx.bufs = mem::new(uv::Buf);
-    char* data_copy = mem::new_array(char, data.len);
+    char* data_copy = mem::new_array(char, (long)data.len);
     mem::copy(data_copy, data.ptr, data.len);
     ctx.bufs.base = data_copy;
     ctx.bufs.len = data.len;
@@ -275,7 +275,7 @@ fn void UdpSocket.send_to(&self, uv::Sockaddr* addr, char[] data,
 
     // Prepare buffer (copy data so it stays valid until send completes)
     ctx.bufs = mem::new(uv::Buf);
-    char* data_copy = mem::new_array(char, data.len);
+    char* data_copy = mem::new_array(char, (long)data.len);
     mem::copy(data_copy, data.ptr, data.len);
     ctx.bufs.base = data_copy;
     ctx.bufs.len = data.len;

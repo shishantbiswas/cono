@@ -3,8 +3,7 @@ module router_test;
 import cono::router;
 import cono::enums;
 
-@test
-fn void test_static_route_found()
+fn void test_static_route_found() @test
 {
 	Router router;
 	router.init();
@@ -12,11 +11,10 @@ fn void test_static_route_found()
 	router.add_route("/hello", enums::HttpVerb.GET, null);
 	RouteInfo* route = router.find_route("/hello", enums::HttpVerb.GET);
 	assert(route != null);
-	assert(route!!.path == "/hello");
+	assert(route.param_names.len == 2);
 }
 
-@test
-fn void test_static_route_not_found_for_other_method()
+fn void test_static_route_not_found_for_other_method() @test
 {
 	Router router;
 	router.init();
@@ -25,8 +23,7 @@ fn void test_static_route_not_found_for_other_method()
 	assert(route == null);
 }
 
-@test
-fn void test_route_params()
+fn void test_route_params() @test
 {
 	Router router;
 	router.init();
@@ -35,19 +32,17 @@ fn void test_route_params()
 	assert(route != null);
 }
 
-@test
-fn void test_route_params_extract_names()
+fn void test_route_params_extract_names() @test
 {
 	Router router;
 	router.init();
 	router.add_route("/user/:id/post/:pid", enums::HttpVerb.GET, null);
 	RouteInfo* route = router.find_route("/user/123/post/456", enums::HttpVerb.GET);
 	assert(route != null);
-	assert(route!!.param_names.len == 2);
+	assert(route.param_names.len == 2);
 }
 
-@test
-fn void test_wildcard_route()
+fn void test_wildcard_route() @test
 {
 	Router router;
 	router.init();
@@ -56,8 +51,7 @@ fn void test_wildcard_route()
 	assert(route != null);
 }
 
-@test
-fn void test_wildcard_route_matches_deep()
+fn void test_wildcard_route_matches_deep() @test
 {
 	Router router;
 	router.init();
@@ -66,8 +60,7 @@ fn void test_wildcard_route_matches_deep()
 	assert(router.find_route("/static/js/app.js", enums::HttpVerb.GET) != null);
 }
 
-@test
-fn void test_404_when_no_routes()
+fn void test_404_when_no_routes() @test
 {
 	Router router;
 	router.init();
@@ -75,8 +68,7 @@ fn void test_404_when_no_routes()
 	assert(route == null);
 }
 
-@test
-fn void test_method_isolation()
+fn void test_method_isolation() @test
 {
 	Router router;
 	router.init();
@@ -87,8 +79,7 @@ fn void test_method_isolation()
 	assert(router.find_route("/x", enums::HttpVerb.PUT) == null);
 }
 
-@test
-fn void test_duplicate_route_warning_no_crash()
+fn void test_duplicate_route_warning_no_crash() @test
 {
 	Router router;
 	router.init();

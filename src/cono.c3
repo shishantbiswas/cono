@@ -14,6 +14,7 @@ module cono;
 
 import std::collections::list;
 import std::core::string;
+import std::io;
 import std::time;
 import libc;
 
@@ -117,10 +118,10 @@ fn types::Response types::Context.next(&self)
 {
 	Server* server = (Server*)self._server;
 	self._mw_index++;
-	if (self._mw_index <= server.middleware.len())
+	if (self._mw_index <= (usz)server.middleware.len())
 	{
 		types::Context c = *self;
-		return server.middleware[self._mw_index - 1].procedure(c);
+		return server.middleware[(long)(self._mw_index - 1)].procedure(c);
 	}
 	else
 	{
@@ -132,7 +133,7 @@ fn types::Response types::Context.next(&self)
 fn void Server.start(&this, String host = "127.0.0.1", int port = 8080, uint backlog = 10000)
 {
 	this.host = host;
-	this.port = port;
+	this.port = (uint)port;
 	this.backlog = backlog;
 	this.loop_fiber = co::co_active();
 
@@ -157,7 +158,7 @@ fn void Server.start(&this, String host = "127.0.0.1", int port = 8080, uint bac
 
 	server.bind(this.host, (ushort)this.port)!!;
 
-	if (catch err = server.listen(this.backlog, &on_connection, this))
+	if (catch err = server.listen((int)this.backlog, &on_connection, this))
 	{
 		io::printf("[ERROR] %s\nFailed to start server\n", err);
 		return;
@@ -234,7 +235,10 @@ fn char[] on_alloc(
 	tcp::TcpConnection* conn,
 	usz suggested_size,
 	void* user_data
-) => mem::new_array(char, suggested_size);
+)
+{
+	return (char[])mem::new_array(char, (long)suggested_size);
+}
 
 fn void connection_worker(void* data)
 {
@@ -270,11 +274,7 @@ fn void connection_worker(void* data)
 				// WebSocket upgrade handling
 				if (websocket::is_upgrade_request(&conn_ctx.parser.request))
 				{
-					String? accepted = websocket::ws_do_handshake(conn_ctx.client, &conn_ctx.parser.request);
-					if (catch err = accepted)
-					{
-						// handshake failed; close connection
-					}
+					String accepted = websocket::ws_do_handshake(conn_ctx.client, &conn_ctx.parser.request);
 					conn_ctx.done = true;
 					co::co_switch(conn_ctx.server.loop_fiber);
 					break;

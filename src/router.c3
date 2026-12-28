@@ -13,7 +13,7 @@ faultdef
 	ROUTE_NOT_FOUND, METHOD_NOT_ALLOWED, INVALID_PATH, DUPLICATE_ROUTE
 ;
 
-enum NodeType : u8
+enum NodeType
 {
 	STATIC,
 	PARAM,
@@ -281,9 +281,9 @@ fn types::Response Router.handle_request(&self, types::Request* request, types::
 	{
 		if (route.param_names.len > 0 && param_vals.len() > 0)
 		{
-			for (usz i = 0; i < route.param_names.len && i < param_vals.len(); i++)
+			for (usz i = 0; i < route.param_names.len && i < (usz)param_vals.len(); i++)
 			{
-				request.params.set(route.param_names[i], param_vals[i]);
+				request.params.set(route.param_names[i], param_vals[(long)i]);
 			}
 		}
 		return route.handler_fn(ctx);

@@ -31,11 +31,11 @@ struct HeaderMap {
 	map::HashMap{String, String} map;
 }
 
-fn void HeaderMap.tinit(HeaderMap* self) { self.map.tinit(mem); }
-fn void HeaderMap.set(HeaderMap* self, String name, String value) { self.map.set(name, value)!; }
+fn void HeaderMap.tinit(HeaderMap* self) { self.map.tinit(); }
+fn void HeaderMap.set(HeaderMap* self, String name, String value) { self.map.set(name, value); }
 fn bool HeaderMap.has_key(HeaderMap* self, String name) { return self.map.has_key(name); }
 fn String? HeaderMap.get(HeaderMap* self, String name) { return self.map.get(name); }
-fn String[] HeaderMap.tkeys(HeaderMap* self) { return self.map.tkeys(tmem); }
+fn String[] HeaderMap.tkeys(HeaderMap* self) { return self.map.tkeys(); }
 fn void HeaderMap.free(HeaderMap* self) { self.map.free(); }
 
 struct Request

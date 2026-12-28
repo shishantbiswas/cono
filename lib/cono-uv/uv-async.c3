@@ -40,7 +40,10 @@ struct ReadState {
 	co::CoThread* worker_fiber;
 }
 
-fn void uv_on_alloc(tcp::TcpConnection* conn, usz suggested_size, void* user_data) => mem::new_array(char, suggested_size);
+fn char[] uv_on_alloc(tcp::TcpConnection* conn, usz suggested_size, void* user_data)
+{
+	return (char[])mem::new_array(char, (long)suggested_size);
+}
 
 fn void uv_on_read_async(tcp::TcpConnection* client, char[] data, void* user_data)
 {
@@ -55,7 +58,7 @@ fn char[] uv_read_sync(tcp::TcpConnection* client, UvCtx* ctx)
 {
 	char[] result = (char[]){};
 	int status = 0;
-	ReadState st = { .client = client, .result = &result, .status = &status, .worker_fiber = ctx.worker_fiber };
+	ReadState st = { .client = client, .result = (char**)&result, .status = &status, .worker_fiber = ctx.worker_fiber };
 	client.start_read(&uv_on_alloc, &uv_on_read_async, &st)!!;
 	co::co_switch(ctx.loop_fiber);
 	return result;
@@ -109,7 +112,7 @@ fn FileHandle* uv_file_open(event_loop::EventLoop* loop, char[] path, int flags,
 	FileHandle* result = null;
 	int status = 0;
 	FileOpenState st = { .result = &result, .status = &status, .worker_fiber = ctx.worker_fiber };
-	async::file::open(loop, path, flags, mode, &uv_on_file_open, &st);
+	async::file::open(loop, (String)path, flags, mode, &uv_on_file_open, &st);
 	co::co_switch(ctx.loop_fiber);
 	return result;
 }
@@ -133,7 +136,7 @@ fn uv::FileStat* uv_file_stat(event_loop::EventLoop* loop, char[] path, UvCtx* c
 	uv::FileStat* result = null;
 	int status = 0;
 	FileStatState st = { .result = &result, .status = &status, .worker_fiber = ctx.worker_fiber };
-	async::file::stat(loop, path, &uv_on_file_stat, &st);
+	async::file::stat(loop, (String)path, &uv_on_file_stat, &st);
 	co::co_switch(ctx.loop_fiber);
 	return result;
 }
@@ -142,8 +145,8 @@ struct FileReadState {
 	FileHandle* file;
 	char** result;
 	int* status;
-	usz offset;
-	usz length;
+	long offset;
+	long length;
 	co::CoThread* worker_fiber;
 }
 
@@ -155,12 +158,12 @@ fn void uv_on_file_read(char[] data, int status, void* user_data)
 	co::co_switch(st.worker_fiber);
 }
 
-fn char[] uv_file_read(FileHandle* file, usz offset, usz length, UvCtx* ctx)
+fn char[] uv_file_read(FileHandle* file, long offset, long length, UvCtx* ctx)
 {
 	char[] result = (char[]){};
 	int status = 0;
-	FileReadState st = { .file = file, .result = &result, .status = &status, .offset = offset, .length = length, .worker_fiber = ctx.worker_fiber };
-	file.read(offset, length, &uv_on_file_read, &st);
+	FileReadState st = { .file = file, .result = (char**)&result, .status = &status, .offset = offset, .length = length, .worker_fiber = ctx.worker_fiber };
+	file.read(offset, (usz)length, &uv_on_file_read, &st);
 	co::co_switch(ctx.loop_fiber);
 	return result;
 }

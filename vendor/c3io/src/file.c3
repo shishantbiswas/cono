@@ -366,7 +366,7 @@ fn void FileHandle.read(&self, long offset, usz size,
     ctx.user_data = user_data;
 
     // Allocate buffer for reading
-    ctx.buf.base = mem::new_array(char, size);
+    ctx.buf.base = mem::new_array(char, (long)size);
     ctx.buf.len = size;
 
     int result = uv::fs_read(self.loop.loop, &ctx.req, self.fd, &ctx.buf, 1, offset, &on_read_internal);

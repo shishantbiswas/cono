@@ -8,10 +8,6 @@
     "lib",
     "vendor"
   ],
-  "dependencies": [
-    "c3io",
-    "c3co"
-  ],
   "authors": [
     "cono project"
   ],
@@ -23,25 +19,26 @@
     "vendor/c3co/**"
   ],
   "test-sources": [
-    "test/**"
+    "test/enums_test.c3",
+    "test/types_test.c3",
+    "test/router_test.c3",
+    "test/http_parser_test.c3",
+    "test/response_test.c3",
+    "test/websocket_frame_test.c3",
+    "test/websocket_conformance_test.c3",
+    "test/uv_async_test.c3"
   ],
   "output": "build",
-  "linker-search-paths": [
-    "vendor/c3co/build"
-  ],
   "linked-libraries": [
-    "-l:c3co.a",
     "-luv"
   ],
   "targets": {
-    "cono": {
-      "sources": [
-        "src/cono.c3"
-      ],
-      "type": "executable"
-    },
     "lib": {
       "type": "static-lib"
+    },
+    "hono-like": {
+      "sources": ["examples/hono-like.c3"],
+      "type": "executable"
     }
   },
   "cpu": "generic",

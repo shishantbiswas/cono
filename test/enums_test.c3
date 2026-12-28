@@ -2,8 +2,7 @@ module enums_test;
 
 import cono::enums;
 
-@test
-fn void test_status_code_values()
+fn void test_status_code_values() @test
 {
 	assert(cono::enums::StatusCode.OK.code == 200);
 	assert(cono::enums::StatusCode.CREATED.code == 201);
@@ -14,16 +13,14 @@ fn void test_status_code_values()
 	assert(cono::enums::StatusCode.HTTP_VERSION_NOT_SUPPORTED.code == 505);
 }
 
-@test
-fn void test_status_text_values()
+fn void test_status_text_values() @test
 {
 	assert(cono::enums::StatusText.OK.value == "OK");
 	assert(cono::enums::StatusText.NOT_FOUND.value == "NOT_FOUND");
 	assert(cono::enums::StatusText.INTERNAL_SERVER_ERROR.value == "INTERNAL_SERVER_ERROR");
 }
 
-@test
-fn void test_content_type_mime()
+fn void test_content_type_mime() @test
 {
 	assert(cono::enums::ContentType.JSON.mime_type == "application/json");
 	assert(cono::enums::ContentType.HTML.mime_type == "text/html");
@@ -31,8 +28,7 @@ fn void test_content_type_mime()
 	assert(cono::enums::ContentType.PNG.mime_type == "image/png");
 }
 
-@test
-fn void test_http_verbs()
+fn void test_http_verbs() @test
 {
 	assert(cono::enums::HttpVerb.GET.str_val == "GET");
 	assert(cono::enums::HttpVerb.POST.str_val == "POST");
@@ -45,13 +41,12 @@ fn void test_http_verbs()
 	assert(cono::enums::HttpVerb.TRACE.str_val == "TRACE");
 }
 
-@test
-fn void test_ws_opcodes()
+fn void test_ws_opcodes() @test
 {
-	assert(cono::enums::WsOpcode.TEXT.val == 1);
-	assert(cono::enums::WsOpcode.BINARY.val == 2);
-	assert(cono::enums::WsOpcode.CONNECTION_CLOSE.val == 8);
-	assert(cono::enums::WsOpcode.PING.val == 9);
-	assert(cono::enums::WsOpcode.PONG.val == 10);
-	assert(cono::enums::WsOpcode.CONTINUATION.val == 0);
+	assert((int)cono::enums::WsOpcode.TEXT == 1);
+	assert((int)cono::enums::WsOpcode.BINARY == 2);
+	assert((int)cono::enums::WsOpcode.CONNECTION_CLOSE == 8);
+	assert((int)cono::enums::WsOpcode.PING == 9);
+	assert((int)cono::enums::WsOpcode.PONG == 10);
+	assert((int)cono::enums::WsOpcode.CONTINUATION == 0);
 }

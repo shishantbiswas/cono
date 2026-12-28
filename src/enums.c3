@@ -74,11 +74,11 @@ enum HttpVerb : (int val, String str_val) {
 }
 
 // WebSocket opcodes (RFC 6455 §11.8)
-enum WsOpcode : u8 {
-  CONTINUATION  {0},
-  TEXT          {1},
-  BINARY        {2},
-  CONNECTION_CLOSE {8},
-  PING          {9},
-  PONG          {10},
+constset WsOpcode : {
+	CONTINUATION = 0,
+	TEXT = 1,
+	BINARY = 2,
+	CONNECTION_CLOSE = 8,
+	PING = 9,
+	PONG = 10,
 }

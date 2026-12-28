@@ -53,7 +53,7 @@ fn void Parser.init(&self)
 	self.state = ParserState.REQUEST_LINE;
 	self.line_buf.tinit();
 	self.body_buf.tinit();
-	self.request = types::Request{};
+	self.request = (types::Request){};
 	self.request.headers.tinit();
 	self.request.params.tinit();
 	self.request.method = cono::enums::HttpVerb.GET;
@@ -73,12 +73,13 @@ fn void Parser.free(&self)
 	self.request.params.free();
 }
 
-fn types::Request Parser.request(&self) => self.request;
+fn types::Request Parser.get_request(&self) => self.request;
 
 // Parse the request line "METHOD path HTTP/1.1"
 fn ParseResult? parse_request_line(Parser* self, String line)
 {
-	usz p1 = line.len, p2 = line.len;
+	usz p1 = line.len;
+	usz p2 = line.len;
 	usz sp_count = 0;
 	for (usz i = 0; i < line.len; i++)
 	{
@@ -155,21 +156,26 @@ fn ParseResult? header_line_complete(Parser* self)
 		if (line.len == 0)
 		{
 			// end of headers
-			String? cl = self.request.headers.get("content-length");
 			bool has_cl = false;
-			if (catch err = cl) { has_cl = false; }
-			else { has_cl = cl!!.len > 0; }
-
-			String? upgrade = self.request.headers.get("upgrade");
-			bool is_ws = false;
-			if (catch err = upgrade) { is_ws = false; }
-			else
+			if (self.request.headers.has_key("content-length"))
 			{
-				String uv = upgrade!!;
-				is_ws = (uv.len == 9 &&
-					((uv[0]|32) == 'w') && ((uv[1]|32) == 'e') && ((uv[2]|32) == 'b') &&
-					((uv[3]|32) == 's') && ((uv[4]|32) == 'o') && ((uv[5]|32) == 'c') &&
-					((uv[6]|32) == 'k') && ((uv[7]|32) == 'e') && ((uv[8]|32) == 't'));
+				String cl_val = self.request.headers.get("content-length")!!;
+				has_cl = cl_val.len > 0;
+				if (has_cl)
+				{
+					self.content_length = parse_content_length(cl_val);
+					if (self.content_length > self.max_body_size) { return REQUEST_TOO_LARGE~; }
+				}
+			}
+
+			bool is_ws = false;
+			if (self.request.headers.has_key("upgrade"))
+			{
+				String uval = self.request.headers.get("upgrade")!!;
+				is_ws = (uval.len == 9 &&
+					((uval[0]|32) == 'w') && ((uval[1]|32) == 'e') && ((uval[2]|32) == 'b') &&
+					((uval[3]|32) == 's') && ((uval[4]|32) == 'o') && ((uval[5]|32) == 'c') &&
+					((uval[6]|32) == 'k') && ((uval[7]|32) == 'e') && ((uval[8]|32) == 't'));
 			}
 
 			if (is_ws)
@@ -179,17 +185,7 @@ fn ParseResult? header_line_complete(Parser* self)
 				return ParseResult.COMPLETE;
 			}
 
-			if (has_cl)
-			{
-				self.content_length = string::parse_int(cl!!)!!;
-				if (self.content_length > self.max_body_size) { return REQUEST_TOO_LARGE~; }
-				if (self.content_length == 0)
-				{
-					self.state = ParserState.COMPLETE;
-					return ParseResult.COMPLETE;
-				}
-			}
-			else
+			if (!has_cl && !is_ws)
 			{
 				self.state = ParserState.COMPLETE;
 				return ParseResult.COMPLETE;
@@ -209,7 +205,7 @@ fn ParseResult? header_line_complete(Parser* self)
 			usz vstart = colon + 1;
 			if (vstart < line.len && line[vstart] == ' ') { vstart++; }
 			String value = line[vstart..];
-			self.request.headers.set(name, value)!;
+			self.request.headers.set(name, value);
 		}
 	}
 	self.line_buf.clear();
@@ -246,7 +242,7 @@ fn ParseResult? Parser.feed(&self, char[] data)
 					}
 					else
 					{
-						if (self.line_buf.len() >= self.max_header_size) { return HEADER_TOO_LARGE~; }
+						if ((usz)self.line_buf.len() >= self.max_header_size) { return HEADER_TOO_LARGE~; }
 						self.line_buf.append_char(c);
 						i++;
 					}
@@ -290,11 +286,23 @@ fn char[] Parser.get_body(&self) {
 
 fn bool is_upgrade(types::HeaderMap* headers)
 {
-	String? u = headers->get("upgrade");
-	if (catch err = u) { return false; }
-	String uv = u!!;
-	return (uv.len == 9 &&
-		((uv[0]|32) == 'w') && ((uv[1]|32) == 'e') && ((uv[2]|32) == 'b') &&
-		((uv[3]|32) == 's') && ((uv[4]|32) == 'o') && ((uv[5]|32) == 'c') &&
-		((uv[6]|32) == 'k') && ((uv[7]|32) == 'e') && ((uv[8]|32) == 't'));
+    if (!types::HeaderMap.has_key(headers, "upgrade")) { return false; }
+    String uval = types::HeaderMap.get(headers, "upgrade")!!;
+    return (uval.len == 9 &&
+        ((uval[0]|32) == 'w') && ((uval[1]|32) == 'e') && ((uval[2]|32) == 'b') &&
+        ((uval[3]|32) == 's') && ((uval[4]|32) == 'o') && ((uval[5]|32) == 'c') &&
+        ((uval[6]|32) == 'k') && ((uval[7]|32) == 'e') && ((uval[8]|32) == 't'));
+}
+
+fn usz parse_content_length(String s)
+{
+	int result = 0;
+	for (usz i = 0; i < s.len; i++)
+	{
+		if (s[i] >= '0' && s[i] <= '9')
+		{
+			result = result * 10 + (s[i] - '0');
+		}
+	}
+	return (usz)result;
 }

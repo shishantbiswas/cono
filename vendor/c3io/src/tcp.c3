@@ -202,7 +202,7 @@ fn void on_alloc_internal(uv::Handle* handle, usz suggested_size, uv::Buf* buf)
     if (conn == null)
     {
         // Fallback: allocate default buffer
-        char[] default_buf = mem::new_array(char, suggested_size);
+        char[] default_buf = mem::new_array(char, (long)suggested_size);
         buf.base = default_buf.ptr;
         buf.len = default_buf.len;
         return;
@@ -217,7 +217,7 @@ fn void on_alloc_internal(uv::Handle* handle, usz suggested_size, uv::Buf* buf)
     else
     {
         // Default: allocate suggested size
-        char[] default_buf = mem::new_array(char, suggested_size);
+        char[] default_buf = mem::new_array(char, (long)suggested_size);
         buf.base = default_buf.ptr;
         buf.len = default_buf.len;
     }
@@ -227,7 +227,7 @@ fn void on_alloc_internal(uv::Handle* handle, usz suggested_size, uv::Buf* buf)
  Internal read callback for libuv.
  Calls user's ReadCallback with data.
 *>
-fn void on_read_internal(uv::Stream* stream, isz nread, uv::Buf* buf)
+fn void on_read_internal(uv::Stream* stream, long nread, uv::Buf* buf)
 {
     // Get connection from handle's data field
     TcpConnection* conn = uv::handle_get(TcpConnection, stream);
@@ -347,7 +347,7 @@ fn void? TcpConnection.write(&self, char[] data, WriteCallback callback,
 
     // Create buffer (copy data so it stays valid until write completes)
     ctx.bufs = mem::new(uv::Buf);
-    char* data_copy = mem::new_array(char, data.len);
+    char* data_copy = mem::new_array(char, (long)data.len);
     mem::copy(data_copy, data.ptr, data.len);
     ctx.bufs.base = data_copy;
     ctx.bufs.len = data.len;

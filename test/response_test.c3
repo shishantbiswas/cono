@@ -1,12 +1,12 @@
 module response_test;
 
 import cono::response;
+import cono::types;
 import cono::enums;
 
-@test
-fn void test_text_response()
+fn void test_text_response() @test
 {
-	cono::Response res = cono::response::text("hello world", 200);
+	types::Response res = cono::response::text("hello world", 200);
 	assert(res.status == 200);
 	assert(res.status_text == cono::enums::StatusText.OK);
 	assert(res.content_type == cono::enums::ContentType.TXT);
@@ -16,10 +16,9 @@ fn void test_text_response()
 	res.headers.free();
 }
 
-@test
-fn void test_json_response()
+fn void test_json_response() @test
 {
-	cono::Response res = cono::response::json("{\"ok\":true}", 200);
+	types::Response res = cono::response::json("{\"ok\":true}", 200);
 	assert(res.status == 200);
 	assert(res.content_type == cono::enums::ContentType.JSON);
 	String s = res.data.str_view();
@@ -28,8 +27,7 @@ fn void test_json_response()
 	res.headers.free();
 }
 
-@test
-fn void test_status_text_for()
+fn void test_status_text_for() @test
 {
 	assert(cono::response::status_text_for(200) == cono::enums::StatusText.OK);
 	assert(cono::response::status_text_for(201) == cono::enums::StatusText.CREATED);
@@ -39,12 +37,11 @@ fn void test_status_text_for()
 	assert(cono::response::status_text_for(999) == cono::enums::StatusText.OK); // default
 }
 
-@test
-fn void test_build_response_has_headers()
+fn void test_build_response_has_headers() @test
 {
-	cono::Response res = cono::response::text("body", 200);
+	types::Response res = cono::response::text("body", 200);
 	res.headers.tinit();
-	res.headers.set("X-Custom", "value")!;
+	res.headers.set("X-Custom", "value");
 	char[] raw = cono::response::build_response(res);
 	// Should start with HTTP/1.1 200 OK
 	char[] expect_start = (char[]){'H','T','T','P','/','1','.','1',' ','2','0','0'};

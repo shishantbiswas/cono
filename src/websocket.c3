@@ -5,10 +5,6 @@ module cono::websocket;
  *
  * Clean-room reimplementation: upgrade handshake (SHA-1 + base64 accept key),
  * frame encoding/decoding, text/binary messages, ping/pong and close.
- *
- * The framing/handshake helpers here are pure functions; the connection-level
- * read/echo loop is orchestrated by cono.c3's connection worker over co fibers.
- * Depends on cono::types (not on cono), avoiding circular deps.
  */
 
 import std::core::string;
@@ -33,11 +29,11 @@ fn String base64_encode(char[] data)
 	usz i = 0;
 	while (i < data.len)
 	{
-		u32 a = (u32)data[i];
-		u32 b = (i + 1 < data.len) ? (u32)data[i + 1] : 0;
-		u32 c = (i + 2 < data.len) ? (u32)data[i + 2] : 0;
+		int a = (int)data[i];
+		int b = (i + 1 < data.len) ? (int)data[i + 1] : 0;
+		int c = (i + 2 < data.len) ? (int)data[i + 2] : 0;
 
-		u32 triple = (a << 16) | (b << 8) | c;
+		int triple = (a << 16) | (b << 8) | c;
 
 		out.append_char(BASE64_CHARS[(triple >> 18) & 0x3F]);
 		out.append_char(BASE64_CHARS[(triple >> 12) & 0x3F]);
@@ -54,11 +50,15 @@ fn String base64_encode(char[] data)
 // SHA-1 (RFC 3174)
 // ---------------------------------------------------------------------------
 
-fn u32 rotl(u32 x, u32 n) { return (x << n) | (x >> (32 - n)); }
+fn int rotl(int x, int n) { return (x << n) | (x >> (32 - n)); }
 
-fn u32[] sha1(char[] data)
+fn int[] sha1(char[] data)
 {
-	u32 h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+	int h0 = 0x67452301;
+	int h1 = (int)0xEFCDAB89;
+	int h2 = (int)0x98BADCFE;
+	int h3 = (int)0x10325476;
+	int h4 = (int)0xC3D2E1F0;
 	usz bitlen = (usz)data.len * 8;
 
 	DString msg;
@@ -71,43 +71,47 @@ fn u32[] sha1(char[] data)
 		msg.append_char((char)((bitlen >> (56 - i * 8)) & 0xFF));
 	}
 
-	usz num_blocks = msg.len() / 64;
+	usz num_blocks = (usz)(msg.len() / 64);
 	char[] blocks = msg.str_view();
 	msg.free();
 
-	u32 w[80];
+	int[80] w;
 	for (usz blk = 0; blk < num_blocks; blk++)
 	{
 		char[] chunk = blocks[blk * 64 .. (blk + 1) * 64];
 		for (usz t = 0; t < 16; t++)
 		{
-			w[t] = ((u32)(u8)chunk[t * 4] << 24) |
-			       ((u32)(u8)chunk[t * 4 + 1] << 16) |
-			       ((u32)(u8)chunk[t * 4 + 2] << 8) |
-			        (u32)(u8)chunk[t * 4 + 3];
+			w[t] = ((int)(char)chunk[t * 4] << 24) |
+			       ((int)(char)chunk[t * 4 + 1] << 16) |
+			       ((int)(char)chunk[t * 4 + 2] << 8) |
+			        (int)(char)chunk[t * 4 + 3];
 		}
 		for (usz t = 16; t < 80; t++)
 		{
 			w[t] = rotl(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
 		}
 
-		u32 a = h0, b = h1, c = h2, d = h3, e = h4;
+		int a = h0;
+		int b = h1;
+		int c = h2;
+		int d = h3;
+		int e = h4;
 		for (usz t = 0; t < 80; t++)
 		{
-			u32 f;
-			u32 k;
+			int f;
+			int k;
 			if (t < 20) { f = (b & c) | ((~b) & d); k = 0x5A827999; }
 			else if (t < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1; }
-			else if (t < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
-			else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+			else if (t < 60) { f = (b & c) | (b & d) | (c & d); k = (int)0x8F1BBCDC; }
+			else { f = b ^ c ^ d; k = (int)0xCA62C1D6; }
 
-			u32 temp = rotl(a, 5) + f + e + k + w[t];
+			int temp = rotl(a, 5) + f + e + k + w[t];
 			e = d; d = c; c = rotl(b, 30); b = a; a = temp;
 		}
 		h0 += a; h1 += b; h2 += c; h3 += d; h4 += e;
 	}
 
-	u32[] result = { h0, h1, h2, h3, h4 };
+	int[] result = { h0, h1, h2, h3, h4 };
 	return result;
 }
 
@@ -126,7 +130,7 @@ fn String ws_accept_key(String client_key)
 	String s = combined.str_view();
 	combined.free();
 
-	u32[] digest = sha1((char[])s.ptr[:s.len]);
+	int[] digest = sha1((char[])s.ptr[:s.len]);
 
 	DString db;
 	db.tinit();
@@ -162,7 +166,7 @@ fn char[] ws_handshake_response(String accept_key)
 // Framing (RFC 6455 §5)
 // ---------------------------------------------------------------------------
 
-enum WsFrameOpcode : u8 {
+constset WsFrameOpcode : {
 	CONTINUATION = 0,
 	TEXT = 1,
 	BINARY = 2,
@@ -172,33 +176,33 @@ enum WsFrameOpcode : u8 {
 }
 
 struct WsFrame {
-	WsFrameOpcode opcode;
+	int opcode;
 	bool fin;
 	bool masked;
 	char[] payload;
 }
 
 // Encode a server-to-client frame (server frames are not masked).
-fn char[] ws_encode_frame(WsFrameOpcode opcode, char[] payload, bool fin)
+fn char[] ws_encode_frame(int opcode, char[] payload, bool fin)
 {
 	DString out;
 	out.tinit();
 
-	u8 b1 = (u8)opcode;
-	if (fin) { b1 |= 0x80; }
+	int b1 = opcode;
+	if (fin) { b1 = b1 | 0x80; }
 	out.append_char((char)b1);
 
 	usz len = payload.len;
-	u8 b2 = 0; // server -> client: not masked
+	int b2 = 0; // server -> client: not masked
 	if (len <= 125)
 	{
-		b2 |= (u8)len;
+		b2 = b2 | (int)len;
 		out.append_char((char)b2);
 		out.append(payload);
 	}
 	else if (len <= 0xFFFF)
 	{
-		b2 |= 126;
+		b2 = b2 | 126;
 		out.append_char((char)b2);
 		out.append_char((char)((len >> 8) & 0xFF));
 		out.append_char((char)(len & 0xFF));
@@ -206,7 +210,7 @@ fn char[] ws_encode_frame(WsFrameOpcode opcode, char[] payload, bool fin)
 	}
 	else
 	{
-		b2 |= 127;
+		b2 = b2 | 127;
 		out.append_char((char)b2);
 		for (int j = 7; j >= 0; j--)
 		{
@@ -223,10 +227,10 @@ fn char[] ws_encode_frame(WsFrameOpcode opcode, char[] payload, bool fin)
 fn char[] ws_text_frame(String text, bool fin)
 {
 	char[] payload = (char[])text.ptr[:text.len];
-	return ws_encode_frame(WsFrameOpcode.TEXT, payload, fin);
+	return ws_encode_frame(1, payload, fin);
 }
 
-fn char[] ws_close_frame(u16 code, char[] reason)
+fn char[] ws_close_frame(int code, char[] reason)
 {
 	DString out;
 	out.tinit();
@@ -235,56 +239,59 @@ fn char[] ws_close_frame(u16 code, char[] reason)
 	out.append(reason);
 	char[] payload = out.str_view();
 	out.free();
-	return ws_encode_frame(WsFrameOpcode.CLOSE, payload, true);
+	return ws_encode_frame(8, payload, true);
 }
 
 // Decode a single client-to-server frame (masked). Returns null if more data needed.
 // *consumed is set to the number of input bytes consumed when a frame is returned.
-fn WsFrame? ws_decode_frame(char[] data, usz* consumed)
+fn WsFrame ws_decode_frame(char[] data, usz* consumed, int* out_ok)
 {
-	if (data.len < 2) { return null; }
+	*out_ok = 0;
 
-	u8 b1 = (u8)data[0];
-	u8 b2 = (u8)data[1];
+	if (data.len < 2) { return (WsFrame){}; }
+
+	int b1 = (int)data[0];
+	int b2 = (int)data[1];
 	bool fin = (b1 & 0x80) != 0;
-	WsFrameOpcode opcode = (WsFrameOpcode)(b1 & 0x0F);
+	int opcode = b1 & 0x0F;
 	bool masked = (b2 & 0x80) != 0;
 	usz len = (usz)(b2 & 0x7F);
 
 	usz offset = 2;
 	if (len == 126)
 	{
-		if (data.len < 8) { return null; }
+		if (data.len < 8) { return (WsFrame){}; }
 		len = ((usz)data[2] << 8) | (usz)data[3];
 		offset = 4;
 	}
 	else if (len == 127)
 	{
-		if (data.len < 14) { return null; }
+		if (data.len < 14) { return (WsFrame){}; }
 		len = 0;
 		for (usz j = 2; j <= 9; j++) { len = (len << 8) | (usz)data[j]; }
 		offset = 10;
 	}
 
-	char mask[4] = { 0, 0, 0, 0 };
+	char[4] mask = { 0, 0, 0, 0 };
 	if (masked)
 	{
-		if (data.len < offset + 4) { return null; }
+		if (data.len < offset + 4) { return (WsFrame){}; }
 		mask[0] = data[offset]; mask[1] = data[offset + 1];
 		mask[2] = data[offset + 2]; mask[3] = data[offset + 3];
-		offset += 4;
+		offset = offset + 4;
 	}
 
-	if (data.len < offset + len) { return null; }
+	if (data.len < offset + len) { return (WsFrame){}; }
 
-	char[] payload = mem::new_array(char, len);
+	char[] payload = mem::new_array(char, (long)len);
 	for (usz j = 0; j < len; j++)
 	{
 		payload[j] = data[offset + j];
-		if (masked) { payload[j] ^= mask[j % 4]; }
+		if (masked) { payload[j] = payload[j] ^ mask[j % 4]; }
 	}
 
 	*consumed = offset + len;
+	*out_ok = 1;
 
 	return (WsFrame){
 		.opcode = opcode,
@@ -300,16 +307,16 @@ fn WsFrame? ws_decode_frame(char[] data, usz* consumed)
 
 fn bool is_upgrade_request(types::Request* req)
 {
-	return http::is_upgrade(&req->headers);
+	return http::is_upgrade(&((*req).headers));
 }
 
 // Perform the WebSocket upgrade handshake: write the 101 response to the client.
-// Returns the accept key used (caller may log it) or null on bad handshake.
-fn String? ws_do_handshake(tcp::TcpConnection* client, types::Request* req)
+// Returns the accept key used (empty string on bad handshake).
+fn String ws_do_handshake(tcp::TcpConnection* client, types::Request* req)
 {
-	String? key = req->headers.get("sec-websocket-key");
-	if (catch err = key) { return null; }
-	String accept_key = ws_accept_key(key!!);
+	if (!types::HeaderMap.has_key(&((*req).headers), "sec-websocket-key")) { return ""; }
+	String key = types::HeaderMap.get(&((*req).headers), "sec-websocket-key")!!;
+	String accept_key = ws_accept_key(key);
 	char[] resp = ws_handshake_response(accept_key);
 	client.write(resp, null, null)!!;
 	return accept_key;

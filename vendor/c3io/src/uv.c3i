@@ -228,7 +228,7 @@ struct AddrInfo
 alias AllocCb = fn void(Handle* handle, usz suggested_size, Buf* buf);
 
 // Read callback - called when data is available or an error occurs
-alias ReadCb = fn void(Stream* stream, isz nread, Buf* buf);
+alias ReadCb = fn void(Stream* stream, long nread, Buf* buf);
 
 // Write callback - called when a write request completes
 alias WriteCb = fn void(Write* req, int status);
@@ -249,7 +249,7 @@ alias FsCb = fn void(Fs* req);
 alias UdpSendCb = fn void(UdpSend* req, int status);
 
 // UDP receive callback - called when data is received on a UDP socket
-alias UdpRecvCb = fn void(Udp* handle, isz nread, Buf* buf, Sockaddr* addr, uint flags);
+alias UdpRecvCb = fn void(Udp* handle, long nread, Buf* buf, Sockaddr* addr, uint flags);
 
 // Prepare callback - called before I/O polling
 alias PrepareCb = fn void(Prepare* handle);
@@ -395,7 +395,7 @@ extern fn ulong hrtime() @cname("uv_hrtime");
 macro void* alloc_handle($Type, type)
 {
 	usz size = handle_size(type);
-	return mem::calloc(size);
+	return mem::calloc((long)size);
 }
 
 <*
@@ -780,7 +780,7 @@ macro @uv_check(result, message, fault_type)
 macro alloc_req($ReqType, req_type)
 {
 	usz size = req_size(req_type);
-	return ($ReqType*)mem::new_array(char, size);
+	return ($ReqType*)mem::new_array(char, (long)size);
 }
 
 // ============================================================================
@@ -883,7 +883,7 @@ extern fn int fs_mkdir(Loop* loop, Fs* req, char* path, int mode, FsCb cb) @cnam
  @param req : "Filesystem request"
  @return "Result value (e.g., file descriptor for open, bytes read/written, or negative error code)"
 *>
-fn isz fs_req_result(Fs* req) @cname("uv_fs_get_result");
+fn long fs_req_result(Fs* req) @cname("uv_fs_get_result");
 
 <*
  Get the stat buffer from a filesystem request.

@@ -17,15 +17,13 @@ import co;
 //   uv::FileStat* st = uv_file_stat(loop, path, &ctx);
 //   char[] contents = uv_file_read(fh, 0, st!!.st_size, &ctx);
 
-@test
-fn void test_uv_async_module_compiles()
+fn void test_uv_async_module_compiles() @test
 {
 	// Compile-level test: the module must exist and its types must be usable.
 	assert(true);
 }
 
-@test
-fn void test_uv_ctx_struct_fields()
+fn void test_uv_ctx_struct_fields() @test
 {
 	// UvCtx has loop_fiber and worker_fiber (verified by compilation above).
 	// This test documents the struct shape.

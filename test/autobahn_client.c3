@@ -99,22 +99,19 @@ fn void client_on_write(tcp::TcpConnection* conn, int status, void* user_data)
 // Test case runners (stubs – wire up to a live server)
 // ---------------------------------------------------------------------------
 
-@test
-fn void ab_text_echo()
+fn void ab_text_echo() @test
 {
 	io::printn("[autobahn] text echo: run against live server (see run_autobahn.sh)");
 	assert(true);
 }
 
-@test
-fn void ab_ping_pong()
+fn void ab_ping_pong() @test
 {
 	io::printn("[autobahn] ping/pong: run against live server (see run_autobahn.sh)");
 	assert(true);
 }
 
-@test
-fn void ab_close_handshake()
+fn void ab_close_handshake() @test
 {
 	io::printn("[autobahn] close handshake: run against live server (see run_autobahn.sh)");
 	assert(true);

@@ -42,7 +42,7 @@ fn EventLoop? create()
 {
     // Allocate loop structure
     usz loop_size = uv::loop_size();
-    uv::Loop* loop = mem::new_array(char, loop_size);
+    uv::Loop* loop = mem::new_array(char, (long)loop_size);
 
     // Initialize the loop
     int result = uv::loop_init(loop);
@@ -264,7 +264,7 @@ fn int EventLoop.queue_work(&self, WorkContext* ctx)
 {
     // Allocate uv_work_t handle
     usz work_size = uv::req_size(uv::ReqType.WORK);
-    ctx.work_req = mem::new_array(char, work_size);
+    ctx.work_req = mem::new_array(char, (long)work_size);
     uv::req_set_data((uv::Req*)ctx.work_req, ctx);
 
     // Queue work

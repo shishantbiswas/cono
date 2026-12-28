@@ -23,9 +23,14 @@
     "test/types_test.c3",
     "test/router_test.c3",
     "test/http_parser_test.c3",
+    "test/http_parser_edge_test.c3",
     "test/response_test.c3",
+    "test/response_builder_test.c3",
     "test/websocket_frame_test.c3",
     "test/websocket_conformance_test.c3",
+    "test/websocket_handshake_test.c3",
+    "test/middleware_chain_test.c3",
+    "test/router_edge_test.c3",
     "test/uv_async_test.c3"
   ],
   "output": "build",
@@ -38,6 +43,30 @@
     },
     "hono-like": {
       "sources": ["examples/hono-like.c3"],
+      "type": "executable"
+    },
+    "minimal-hello": {
+      "sources": ["examples/minimal_hello.c3"],
+      "type": "executable"
+    },
+    "api-json": {
+      "sources": ["examples/api_json.c3"],
+      "type": "executable"
+    },
+    "middleware": {
+      "sources": ["examples/middleware.c3"],
+      "type": "executable"
+    },
+    "route-params": {
+      "sources": ["examples/route_params.c3"],
+      "type": "executable"
+    },
+    "all-methods": {
+      "sources": ["examples/all_methods.c3"],
+      "type": "executable"
+    },
+    "websocket-echo": {
+      "sources": ["examples/websocket_echo.c3"],
       "type": "executable"
     }
   },

@@ -27,7 +27,7 @@ import co;
 // WebSocket upgrade request builder
 // ---------------------------------------------------------------------------
 
-fn char[] build_upgrade_request(String host, String path)
+fn char[] build_upgrade_request(String host, String path) @test
 {
 	DString req;
 	req.tinit();
@@ -54,7 +54,7 @@ struct ClientCtx {
 
 fn void client_on_alloc(tcp::TcpConnection* conn, usz suggested_size, void* user_data) => mem::new_array(char, suggested_size);
 
-fn char[] client_read(tcp::TcpConnection* conn, ClientCtx* ctx)
+fn char[] client_read(tcp::TcpConnection* conn, ClientCtx* ctx) @test
 {
 	char[] result = (char[]){};
 	int status = 0;
@@ -68,7 +68,7 @@ fn char[] client_read(tcp::TcpConnection* conn, ClientCtx* ctx)
 	return result;
 }
 
-fn void client_on_read(tcp::TcpConnection* conn, char[] data, void* user_data)
+fn void client_on_read(tcp::TcpConnection* conn, char[] data, void* user_data) @test
 {
 	auto st = (struct { char** result; int* status; co::CoThread* worker_fiber; }*)user_data;
 	conn.stop_read()!!;
@@ -77,7 +77,7 @@ fn void client_on_read(tcp::TcpConnection* conn, char[] data, void* user_data)
 	co::co_switch(st.worker_fiber);
 }
 
-fn void client_write(tcp::TcpConnection* conn, char[] data, ClientCtx* ctx)
+fn void client_write(tcp::TcpConnection* conn, char[] data, ClientCtx* ctx) @test
 {
 	int status = 0;
 	struct {
@@ -88,7 +88,7 @@ fn void client_write(tcp::TcpConnection* conn, char[] data, ClientCtx* ctx)
 	co::co_switch(ctx.loop_fiber);
 }
 
-fn void client_on_write(tcp::TcpConnection* conn, int status, void* user_data)
+fn void client_on_write(tcp::TcpConnection* conn, int status, void* user_data) @test
 {
 	auto st = (struct { int* status; co::CoThread* worker_fiber; }*)user_data;
 	*st.status = status;

@@ -43,6 +43,9 @@ fn String base64_encode(char[] data)
 		i += 3;
 	}
 	String s = out.str_view();
+	// Deliberately leak out's buffer: the returned String aliases it. tmem is
+	// region-based, so nothing needs freeing. Mirrors ws_handshake_response /
+	// build_response lifetime model.
 	return s;
 }
 

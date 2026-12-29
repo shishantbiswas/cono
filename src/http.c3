@@ -55,6 +55,11 @@ fn void Parser.init(&self)
 	// buffer, so free any previously allocated buffers first.
 	if (self.line_buf.data() != null) { self.line_buf.free(); }
 	if (self.body_buf.data() != null) { self.body_buf.free(); }
+	// Free old request maps before zeroing the struct: the assignment below
+	// would drop the HashMap pointers without freeing their tables. HashMap.free
+	// safely no-ops on uninitialized maps.
+	self.request.headers.free();
+	self.request.params.free();
 	self.line_buf.tinit();
 	self.body_buf.tinit();
 	self.request = (types::Request){};

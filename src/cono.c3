@@ -43,10 +43,10 @@ struct Server
 // Request-local tracking (current connection context while a fiber runs)
 void* active_ctx;
 
-// The server instance whose event loop runs on the dedicated loop fiber.
-// co::create doesn't pass a user argument to the entry fiber, so we use a
-// module-level pointer (same pattern as active_ctx).
-Server* g_server;
+// The event loop whose fiber runs libuv's uv_run. co::create doesn't pass a
+// user argument to the entry fiber, so we use a module-level global (same
+// pattern as active_ctx). Narrower than a whole Server* back-reference.
+event_loop::EventLoop g_loop;
 
 // Fiber entry point that runs the libuv event loop.
 // Runs on a real co_create'd stack so that connection workers can
@@ -55,7 +55,7 @@ Server* g_server;
 fn void loop_entry(void* data)
 {
 	(void)data;
-	g_server.loop.run()!!;
+	g_loop.run()!!;
 }
 
 fn Server* Server.init(&self)
@@ -180,7 +180,7 @@ fn void Server.start(&this, String host = "127.0.0.1", int port = 8080, uint bac
 
 	io::printfn("Server listening on http://%s:%d", this.host, this.port);
 
-	g_server = this;
+	g_loop = this.loop;
 	this.loop_fiber = co::co_create(128 * 1024, &loop_entry);
 	co::co_switch(this.loop_fiber);
 	defer this.loop.free();

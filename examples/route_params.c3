@@ -66,8 +66,13 @@ fn types::Response post_handler(types::Context ctx)
 
 fn types::Response static_handler(types::Context ctx)
 {
-	types::Response res = cono::response::text("Static file: " + ctx.req.pathname, 200);
+	DString body;
+	body.tinit();
+	body.append("Static file: ");
+	body.append(ctx.req.pathname);
+	types::Response res = cono::response::text(body.str_view(), 200);
 	res.headers.tinit();
+	body.free();
 	return res;
 }
 

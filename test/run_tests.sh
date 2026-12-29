@@ -28,8 +28,23 @@ echo ""
 
 cd "$CONO_DIR"
 
-# Compile all test modules together
-"$C3C" compile-test -O0 test/ \
+# Compile the @test modules together. autobahn_client.c3 is excluded: it is a
+# standalone program (fn int main) run against a live server via run_autobahn.sh,
+# not part of the c3c @test runner (which supplies its own main).
+"$C3C" compile-test -O0 \
+	test/enums_test.c3 \
+	test/types_test.c3 \
+	test/router_test.c3 \
+	test/http_parser_test.c3 \
+	test/http_parser_edge_test.c3 \
+	test/response_test.c3 \
+	test/response_builder_test.c3 \
+	test/websocket_frame_test.c3 \
+	test/websocket_conformance_test.c3 \
+	test/websocket_handshake_test.c3 \
+	test/middleware_chain_test.c3 \
+	test/router_edge_test.c3 \
+	test/uv_async_test.c3 \
     || { echo "ERROR: test compilation failed"; exit 1; }
 
 echo ""

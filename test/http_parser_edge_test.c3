@@ -131,7 +131,7 @@ fn void test_body_split_across_feeds() @test
 	char[] body = parser.get_body();
 	assert(body.len == 6);
 	assert(body[0] == 'h');
-	assert(body[5] == 'd');
+	assert(body[5] == ' ');
 }
 
 // ---------------------------------------------------------------------------

@@ -20,7 +20,7 @@ fn char[] build_response(types::Response response)
 	String date = datetime::tformat(DateTimeFormat.RFC3339, ldt);
 	content.appendf("Date: %s\r\n", date);
 
-	content.appendf("Content-Length: %d\r\n", response.data.len());
+	content.appendf("Content-Length: %d\r\n", (int)response.data.len());
 	content.appendf("Content-Type: %s\r\n", response.content_type.mime_type);
 
 	foreach (key : response.headers.tkeys())

@@ -27,6 +27,7 @@ fn void cf_text_frame_echo() @test
 	assert(decoded.payload[0] == 'H');
 	assert(decoded.payload[15] == '!');
 	assert(consumed == frame.len);
+	free(decoded.payload.ptr);
 }
 
 fn void cf_binary_frame_echo() @test
@@ -41,6 +42,7 @@ fn void cf_binary_frame_echo() @test
 	assert(decoded.payload.len == 6);
 	assert(decoded.payload[0] == 0xDE && decoded.payload[1] == 0xAD);
 	assert(decoded.payload[4] == 0x00 && decoded.payload[5] == 0xFF);
+	free(decoded.payload.ptr);
 }
 
 fn void cf_ping_pong() @test
@@ -64,6 +66,8 @@ fn void cf_ping_pong() @test
 	{
 		assert(pong.payload[i] == ping.payload[i]);
 	}
+	free(ping.payload.ptr);
+	free(pong.payload.ptr);
 }
 
 fn void cf_close_handshake_1000() @test
@@ -77,6 +81,7 @@ fn void cf_close_handshake_1000() @test
 	assert(decoded.payload.len >= 2);
 	int code = ((int)(char)decoded.payload[0] << 8) | (int)(char)decoded.payload[1];
 	assert(code == 1000);
+	free(decoded.payload.ptr);
 }
 
 fn void cf_close_handshake_1001_going_away() @test
@@ -88,6 +93,7 @@ fn void cf_close_handshake_1001_going_away() @test
 	assert(ok == 1);
 	int code = ((int)(char)decoded.payload[0] << 8) | (int)(char)decoded.payload[1];
 	assert(code == 1001);
+	free(decoded.payload.ptr);
 }
 
 fn void cf_close_handshake_1002_protocol_error() @test
@@ -99,6 +105,7 @@ fn void cf_close_handshake_1002_protocol_error() @test
 	assert(ok == 1);
 	int code = ((int)(char)decoded.payload[0] << 8) | (int)(char)decoded.payload[1];
 	assert(code == 1002);
+	free(decoded.payload.ptr);
 }
 
 fn void cf_close_handshake_1008_policy_violation() @test
@@ -110,6 +117,7 @@ fn void cf_close_handshake_1008_policy_violation() @test
 	assert(ok == 1);
 	int code = ((int)(char)decoded.payload[0] << 8) | (int)(char)decoded.payload[1];
 	assert(code == 1008);
+	free(decoded.payload.ptr);
 }
 
 fn void cf_fragmented_text_message() @test
@@ -134,6 +142,9 @@ fn void cf_fragmented_text_message() @test
 	WsFrame d3 = websocket::ws_decode_frame(f3, &c, &ok);
 	assert(ok == 1 && d3.opcode == 0 && d3.fin == true);
 	assert(d3.payload.len == 7);
+	free(d1.payload.ptr);
+	free(d2.payload.ptr);
+	free(d3.payload.ptr);
 }
 
 fn void cf_masked_client_frame() @test
@@ -159,6 +170,7 @@ fn void cf_masked_client_frame() @test
 	assert(decoded.masked == true);
 	assert(decoded.payload.len == 4);
 	for (usz i = 0; i < 4; i++) { assert(decoded.payload[i] == payload[i]); }
+	free(decoded.payload.ptr);
 }
 
 fn void cf_server_frame_unmasked() @test
@@ -169,6 +181,7 @@ fn void cf_server_frame_unmasked() @test
 	WsFrame decoded = websocket::ws_decode_frame(frame, &consumed, &ok);
 	assert(ok == 1);
 	assert(decoded.masked == false);
+	free(decoded.payload.ptr);
 }
 
 fn void cf_incomplete_frame_returns_null() @test

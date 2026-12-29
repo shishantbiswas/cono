@@ -18,6 +18,9 @@
     "vendor/c3io/src/**",
     "vendor/c3co/**"
   ],
+  "c-sources": [
+    "vendor/c3co/libco.c"
+  ],
   "test-sources": [
     "test/enums_test.c3",
     "test/types_test.c3",
@@ -35,7 +38,7 @@
   ],
   "output": "build",
   "linked-libraries": [
-    "-luv"
+    "uv"
   ],
   "targets": {
     "lib": {
@@ -67,6 +70,10 @@
     },
     "websocket-echo": {
       "sources": ["examples/websocket_echo.c3"],
+      "type": "executable"
+    },
+    "autobahn-client": {
+      "sources": ["autobahn_client.c3"],
       "type": "executable"
     }
   },

@@ -43,6 +43,21 @@ struct Server
 // Request-local tracking (current connection context while a fiber runs)
 void* active_ctx;
 
+// The server instance whose event loop runs on the dedicated loop fiber.
+// co::create doesn't pass a user argument to the entry fiber, so we use a
+// module-level pointer (same pattern as active_ctx).
+Server* g_server;
+
+// Fiber entry point that runs the libuv event loop.
+// Runs on a real co_create'd stack so that connection workers can
+// co::co_switch back into it (co_active() yields only a 64-byte dummy
+// sentinel on the main thread, which is not a switchable stack).
+fn void loop_entry(void* data)
+{
+	(void)data;
+	g_server.loop.run()!!;
+}
+
 fn Server* Server.init(&self)
 {
 	self.middleware.init(mem);
@@ -135,7 +150,6 @@ fn void Server.start(&this, String host = "127.0.0.1", int port = 8080, uint bac
 	this.host = host;
 	this.port = (uint)port;
 	this.backlog = backlog;
-	this.loop_fiber = co::co_active();
 
 	libc::signal(libc::SIGINT, &ctrl_c_handler);
 
@@ -165,8 +179,11 @@ fn void Server.start(&this, String host = "127.0.0.1", int port = 8080, uint bac
 	}
 
 	io::printfn("Server listening on http://%s:%d", this.host, this.port);
+
+	g_server = this;
+	this.loop_fiber = co::co_create(128 * 1024, &loop_entry);
+	co::co_switch(this.loop_fiber);
 	defer this.loop.free();
-	this.loop.run()!!;
 }
 
 fn void ctrl_c_handler(int sig)
@@ -242,6 +259,7 @@ fn char[] on_alloc(
 
 fn void connection_worker(void* data)
 {
+	(void)data;
 	@pool()
 	{
 		ServerConnectionCtx* conn_ctx = (ServerConnectionCtx*)active_ctx;
@@ -270,11 +288,11 @@ fn void connection_worker(void* data)
 				};
 
 				types::Response res = ctx.next();
-
 				// WebSocket upgrade handling
 				if (websocket::is_upgrade_request(&conn_ctx.parser.request))
 				{
-					String accepted = websocket::ws_do_handshake(conn_ctx.client, &conn_ctx.parser.request);
+					websocket::ws_do_handshake(conn_ctx.client, &conn_ctx.parser.request);
+					ws_run(conn_ctx.client, conn_ctx);
 					conn_ctx.done = true;
 					co::co_switch(conn_ctx.server.loop_fiber);
 					break;
@@ -297,6 +315,145 @@ fn void send_response(types::Response response, ServerConnectionCtx* conn_ctx)
 	char[] raw = response::build_response(response);
 	write_async(conn_ctx.client, raw, conn_ctx);
 	response.data.free();
+}
+
+// ---------------------------------------------------------------------------
+// WebSocket message loop (RFC 6455)
+// Runs on the connection worker fiber after the 101 upgrade handshake.
+// ---------------------------------------------------------------------------
+
+// Validate UTF-8 payload of a text frame. RFC 6455 requires the server to
+// close with code 1007 if a text frame contains invalid UTF-8.
+fn bool ws_is_valid_utf8(char[] data)
+{
+	usz i = 0;
+	while (i < data.len)
+	{
+		char c = data[i];
+		usz len;
+		if ((c & 0x80) == 0x00) { len = 1; }
+		else if ((c & 0xE0) == 0xC0) { len = 2; }
+		else if ((c & 0xF0) == 0xE0) { len = 3; }
+		else if ((c & 0xF8) == 0xF0) { len = 4; }
+		else { return false; }
+		if (i + len > data.len) { return false; }
+		for (usz j = 1; j < len; j++)
+		{
+			if ((data[i + j] & 0xC0) != 0x80) { return false; }
+		}
+		i += len;
+	}
+	return true;
+}
+
+fn void ws_run(tcp::TcpConnection* client, ServerConnectionCtx* ctx)
+{
+	DString buf;
+	buf.tinit();
+	DString msg;
+	msg.tinit();
+	int msg_opcode = 0;
+	bool in_message = false;
+
+	while (true)
+	{
+		char[] chunk = read_async(client, ctx);
+		if (chunk.len == 0)
+		{
+			break; // EOF - client disconnected
+		}
+		buf.append(chunk);
+
+		usz processed = 0;
+		while (processed < (usz)buf.len())
+		{
+			char[] view = buf.str_view();
+			view = view[processed ..];
+			usz consumed = 0;
+			int ok = 0;
+			websocket::WsFrame f = websocket::ws_decode_frame(view, &consumed, &ok);
+			if (!ok) { break; } // need more data
+			processed += consumed;
+
+			if (f.opcode == 8) // close
+			{
+				char[] close_echo = websocket::ws_encode_frame(8, f.payload, true);
+				write_async(client, close_echo, ctx);
+				free(f.payload);
+				buf.delete(0, (sz)processed);
+				buf.free();
+				msg.free();
+				return; // close the TCP connection after echoing the close frame
+			}
+			else if (f.opcode == 9) // ping -> pong with same payload
+			{
+				char[] pong = websocket::ws_encode_frame(10, f.payload, true);
+				write_async(client, pong, ctx);
+				free(f.payload);
+			}
+			else if (f.opcode == 10) // pong - ignore
+			{
+				free(f.payload);
+			}
+			else if (f.opcode == 1 || f.opcode == 2) // text or binary - start message
+			{
+				msg_opcode = f.opcode;
+				msg.free();
+				msg.tinit();
+				msg.append(f.payload);
+				in_message = true;
+				free(f.payload);
+				if (f.fin)
+				{
+					if (msg_opcode == 1 && !ws_is_valid_utf8((char[])msg.str_view()))
+					{
+						write_async(client, websocket::ws_close_frame(1007, (char[]){}), ctx);
+						buf.delete(0, (sz)processed);
+						buf.free();
+						msg.free();
+						return;
+					}
+					char[] echo = websocket::ws_encode_frame(msg_opcode, (char[])msg.str_view(), true);
+					write_async(client, echo, ctx);
+					in_message = false;
+				}
+			}
+			else if (f.opcode == 0) // continuation
+			{
+				if (in_message)
+				{
+					msg.append(f.payload);
+					free(f.payload);
+					if (f.fin)
+					{
+						if (msg_opcode == 1 && !ws_is_valid_utf8((char[])msg.str_view()))
+						{
+							write_async(client, websocket::ws_close_frame(1007, (char[]){}), ctx);
+							buf.delete(0, (sz)processed);
+							buf.free();
+							msg.free();
+							return;
+						}
+						char[] echo = websocket::ws_encode_frame(msg_opcode, (char[])msg.str_view(), true);
+						write_async(client, echo, ctx);
+						in_message = false;
+					}
+				}
+				else
+				{
+					free(f.payload); // continuation without a message - protocol violation
+				}
+			}
+			else // unknown opcode - ignore
+			{
+				free(f.payload);
+			}
+		}
+		if (processed > 0) { buf.delete(0, (sz)processed); }
+	}
+
+	buf.free();
+	msg.free();
 }
 
 // ---------------------------------------------------------------------------

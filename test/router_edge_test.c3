@@ -16,6 +16,7 @@ fn void test_param_names_stored() @test
 	RouteInfo* route = router.find_route("/user/42", enums::HttpVerb.GET);
 	assert(route != null);
 	assert(route.param_names.len == 1);
+	router.free();
 }
 
 fn void test_multiple_params_in_order() @test
@@ -29,6 +30,7 @@ fn void test_multiple_params_in_order() @test
 	assert(route.param_names.len == 2);
 	assert(route.param_names[0] == "org");
 	assert(route.param_names[1] == "repo");
+	router.free();
 }
 
 // ---------------------------------------------------------------------------
@@ -43,6 +45,7 @@ fn void test_wildcard_at_root() @test
 	router.add_route("/*", enums::HttpVerb.GET, null);
 	RouteInfo* route = router.find_route("/anything", enums::HttpVerb.GET);
 	assert(route != null);
+	router.free();
 }
 
 fn void test_wildcard_matches_nested() @test
@@ -53,6 +56,7 @@ fn void test_wildcard_matches_nested() @test
 	router.add_route("/files/*", enums::HttpVerb.GET, null);
 	assert(router.find_route("/files/a/b/c/d", enums::HttpVerb.GET) != null);
 	assert(router.find_route("/files/single", enums::HttpVerb.GET) != null);
+	router.free();
 }
 
 // ---------------------------------------------------------------------------
@@ -70,6 +74,7 @@ fn void test_static_route_takes_priority_over_param() @test
 	RouteInfo* route = router.find_route("/users/me", enums::HttpVerb.GET);
 	assert(route != null);
 	assert(route.path == "/users/me");
+	router.free();
 }
 
 // ---------------------------------------------------------------------------
@@ -86,6 +91,7 @@ fn void test_param_and_wildcard_coexist() @test
 
 	assert(router.find_route("/api/users", enums::HttpVerb.GET) != null);
 	assert(router.find_route("/api/users/list", enums::HttpVerb.GET) != null);
+	router.free();
 }
 
 // ---------------------------------------------------------------------------
@@ -101,6 +107,7 @@ fn void test_route_path_stored() @test
 	RouteInfo* route = router.find_route("/hello/world", enums::HttpVerb.GET);
 	assert(route != null);
 	assert(route.path == "/hello/world");
+	router.free();
 }
 
 // ---------------------------------------------------------------------------
@@ -129,6 +136,7 @@ fn void test_all_methods_same_path() @test
 	assert(router.find_route("/resource", enums::HttpVerb.OPTIONS) != null);
 	assert(router.find_route("/resource", enums::HttpVerb.CONNECT) == null);
 	assert(router.find_route("/resource", enums::HttpVerb.TRACE) == null);
+	router.free();
 }
 
 // ---------------------------------------------------------------------------
@@ -143,6 +151,7 @@ fn void test_root_path() @test
 	router.add_route("/", enums::HttpVerb.GET, null);
 	RouteInfo* route = router.find_route("/", enums::HttpVerb.GET);
 	assert(route != null);
+	router.free();
 }
 
 // ---------------------------------------------------------------------------
@@ -157,4 +166,5 @@ fn void test_deeply_nested_static() @test
 	router.add_route("/a/b/c/d/e", enums::HttpVerb.GET, null);
 	assert(router.find_route("/a/b/c/d/e", enums::HttpVerb.GET) != null);
 	assert(router.find_route("/a/b/c/d", enums::HttpVerb.GET) == null);
+	router.free();
 }

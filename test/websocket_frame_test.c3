@@ -16,6 +16,7 @@ fn void test_text_frame_roundtrip() @test
 	char[] payload = decoded.payload;
 	assert(payload.len == 5);
 	assert(payload[0] == 'h' && payload[1] == 'e' && payload[2] == 'l' && payload[3] == 'l' && payload[4] == 'o');
+	free(decoded.payload.ptr);
 }
 
 fn void test_decode_needs_more_data() @test
@@ -36,6 +37,7 @@ fn void test_close_frame() @test
 	assert(ok == 1);
 	assert(decoded.opcode == (int)websocket::WsFrameOpcode.CLOSE);
 	assert(consumed == frame.len);
+	free(decoded.payload.ptr);
 }
 
 fn void test_ping_frame() @test
@@ -48,6 +50,7 @@ fn void test_ping_frame() @test
 	assert(decoded.opcode == (int)websocket::WsFrameOpcode.PING);
 	assert(decoded.payload.len == 2);
 	assert(decoded.payload[0] == 'A' && decoded.payload[1] == 'B');
+	free(decoded.payload.ptr);
 }
 
 fn void test_binary_frame() @test
@@ -60,6 +63,7 @@ fn void test_binary_frame() @test
 	assert(ok == 1);
 	assert(decoded.opcode == (int)websocket::WsFrameOpcode.BINARY);
 	assert(decoded.payload.len == 4);
+	free(decoded.payload.ptr);
 }
 
 fn void test_accept_key_is_non_empty() @test

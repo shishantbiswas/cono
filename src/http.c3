@@ -51,6 +51,10 @@ const usz DEFAULT_MAX_BODY_SIZE = 16 * 1024 * 1024;
 fn void Parser.init(&self)
 {
 	self.state = ParserState.REQUEST_LINE;
+	// Tolerate re-initialisation: DString.tinit requires an uninitialised
+	// buffer, so free any previously allocated buffers first.
+	if (self.line_buf.data() != null) { self.line_buf.free(); }
+	if (self.body_buf.data() != null) { self.body_buf.free(); }
 	self.line_buf.tinit();
 	self.body_buf.tinit();
 	self.request = (types::Request){};
@@ -92,24 +96,21 @@ fn ParseResult? parse_request_line(Parser* self, String line)
 	}
 	if (sp_count < 2) { return INVALID_REQUEST_LINE~; }
 
-	String method_str = line[0..p1];
-	String target = line[p1 + 1..p2];
+	String method_str = line[0..p1 - 1];
+	String target = line[p1 + 1..p2 - 1];
 	String version_str = line[p2 + 1..];
 
 	cono::enums::HttpVerb method;
-	switch (method_str)
-	{
-		case "GET":   method = cono::enums::HttpVerb.GET;
-		case "POST":  method = cono::enums::HttpVerb.POST;
-		case "PUT":   method = cono::enums::HttpVerb.PUT;
-		case "PATCH": method = cono::enums::HttpVerb.PATCH;
-		case "DELETE": method = cono::enums::HttpVerb.DELETE;
-		case "HEAD":  method = cono::enums::HttpVerb.HEAD;
-		case "OPTIONS": method = cono::enums::HttpVerb.OPTIONS;
-		case "CONNECT": method = cono::enums::HttpVerb.CONNECT;
-		case "TRACE": method = cono::enums::HttpVerb.TRACE;
-		default: return INVALID_REQUEST_LINE~;
-	}
+	if (method_str == "GET")       { method = cono::enums::HttpVerb.GET; }
+	else if (method_str == "POST") { method = cono::enums::HttpVerb.POST; }
+	else if (method_str == "PUT")  { method = cono::enums::HttpVerb.PUT; }
+	else if (method_str == "PATCH"){ method = cono::enums::HttpVerb.PATCH; }
+	else if (method_str == "DELETE") { method = cono::enums::HttpVerb.DELETE; }
+	else if (method_str == "HEAD") { method = cono::enums::HttpVerb.HEAD; }
+	else if (method_str == "OPTIONS"){ method = cono::enums::HttpVerb.OPTIONS; }
+	else if (method_str == "CONNECT"){ method = cono::enums::HttpVerb.CONNECT; }
+	else if (method_str == "TRACE")  { method = cono::enums::HttpVerb.TRACE; }
+	else { return INVALID_REQUEST_LINE~; }
 
 	// parse version
 	if (version_str.len < 8) { return PARSE_ERROR~; }
@@ -121,6 +122,8 @@ fn ParseResult? parse_request_line(Parser* self, String line)
 	if (version_str[6] != '.') { return PARSE_ERROR~; }
 	if (!version_str[7].is_digit()) { return PARSE_ERROR~; }
 	char minor = version_str[7] - '0';
+	// Only HTTP/1.0 and HTTP/1.1 are supported.
+	if (major != 1 || (minor != 0 && minor != 1)) { return PARSE_ERROR~; }
 
 	// split path from query
 	String pathname = target;
@@ -128,13 +131,20 @@ fn ParseResult? parse_request_line(Parser* self, String line)
 	{
 		if (target[i] == '?')
 		{
-			pathname = target[0..i];
+			pathname = i == 0 ? "" : target[0..i - 1];
 			break;
 		}
 	}
 
 	self.request.method = method;
-	self.request.pathname = pathname;
+	// Copy pathname out of line_buf's buffer into temp memory: header_line_complete
+	// clears line_buf after every header line, which would otherwise overwrite a
+	// plain view. tmem is region-based, so nothing needs freeing and no leak is
+	// reported by the heap leak detector.
+	DString pname;
+	pname.tinit();
+	pname.append(pathname);
+	self.request.pathname = pname.str_view();
 	self.request.version = (types::HttpVersion){ major, minor };
 	return ParseResult.MORE;
 }
@@ -165,6 +175,7 @@ fn ParseResult? header_line_complete(Parser* self)
 				{
 					self.content_length = parse_content_length(cl_val);
 					if (self.content_length > self.max_body_size) { return REQUEST_TOO_LARGE~; }
+					self.state = ParserState.BODY;
 				}
 			}
 
@@ -201,11 +212,25 @@ fn ParseResult? header_line_complete(Parser* self)
 				if (line[i] == ':') { colon = i; found = true; break; }
 			}
 			if (!found) { return PARSE_ERROR~; }
-			String name = line[0..colon];
+			// HTTP header names are case-insensitive; normalize to lowercase and
+			// exclude the trailing colon (C3 `a..b` slices are inclusive of end).
+			String name = colon == 0 ? "" : line[0..colon - 1];
+			for (usz i = 0; i < name.len; i++)
+			{
+				char c = name.ptr[i];
+				if (c >= 'A' && c <= 'Z') { name.ptr[i] = (char)(c | 32); }
+			}
 			usz vstart = colon + 1;
 			if (vstart < line.len && line[vstart] == ' ') { vstart++; }
 			String value = line[vstart..];
-			self.request.headers.set(name, value);
+			// Copy name and value out of line_buf's buffer: line_buf.clear() is
+			// called after each header line, and HashMap only copies keys, so a
+			// plain value view would be overwritten by the next header. tmem is
+			// region-based, so nothing needs freeing and no leak is reported.
+			DString val_dstr;
+			val_dstr.tinit();
+			val_dstr.append(value);
+			self.request.headers.set(name, val_dstr.str_view());
 		}
 	}
 	self.line_buf.clear();

@@ -23,7 +23,7 @@ import cono::enums;
 fn types::Response request_id_middleware(types::Context ctx)
 {
 	types::Response res = ctx.next();
-	res.headers.tinit();
+	// Headers are already tinit()'d by the downstream handler; just set ours.
 	res.headers.set("X-Request-Id", "req-001");
 	return res;
 }
@@ -62,7 +62,8 @@ fn int main()
 
 	// Global middleware applied to all routes
 	server.use(cono::logger());
-	server.use(&request_id_middleware);
+	types::Middleware mw = { .name = "REQ-ID", .procedure = &request_id_middleware };
+	server.use(mw);
 
 	server.get("/public", &public_handler);
 

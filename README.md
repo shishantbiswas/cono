@@ -78,8 +78,9 @@ cd ../c3io && /path/to/c3c build
 
 # 3. Build cono
 cd ../cono && /path/to/c3c build
-# or compile an example:
-# /path/to/c3c compile examples/hono-like.c3
+# or build an example:
+# /path/to/c3c build hono-like
+# /path/to/c3c build autobahn-client   (Autobahn-style WebSocket conformance client)
 ```
 
 ## Test suite
@@ -118,11 +119,13 @@ the RFC 6455 behaviors the Autobahn testsuite checks:
 - RFC 6455 accept-key vector (`dGhlIHNhbXBsZSBub25jZQ==` → `s3pPLMBiTxaQ9kYGzzhZRbK+xOo=`)
 - 101 handshake structure (`Upgrade: websocket`, `Sec-WebSocket-Accept`)
 
-To run against a live server with a real socket, see `test/run_autobahn.sh` and the
-`test/autobahn_client.c3` harness:
+To run against a live server with a real socket, build the conformance client and the
+`websocket-echo` example, then run `test/run_autobahn.sh` (it builds everything, starts the
+server on :3000, runs the cases, and reports pass/fail):
 
 ```bash
-# start a cono server accepting WebSocket upgrades on :3000, then:
+/path/to/c3c build websocket-echo
+/path/to/c3c build autobahn-client
 ./test/run_autobahn.sh ws://127.0.0.1:3000/ws
 ```
 

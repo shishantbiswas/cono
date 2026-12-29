@@ -90,7 +90,7 @@ fn void test_build_response_has_content_length() @test
 	res.headers.tinit();
 	char[] raw = cono::response::build_response(res);
 	// Must contain "Content-Length: 5"
-	char[] cl = (char[]){'C','o','n','t','e','n','t','-','L','e','n','g','t',':',' ','5'};
+	char[] cl = (char[]){'C','o','n','t','e','n','t','-','L','e','n','g','t','h',':',' ','5'};
 	assert(raw.len >= cl.len);
 	bool found = false;
 	for (usz i = 0; i + cl.len <= raw.len; i++)
@@ -112,7 +112,7 @@ fn void test_build_response_has_content_type() @test
 	types::Response res = cono::response::json("{}", 200);
 	res.headers.tinit();
 	char[] raw = cono::response::build_response(res);
-	char[] ct = (char[]){'C','o','n','t','e','n','t','-','T','y','p',':',' ','a','p','p','l','i','c','a','t','i','o','n','/','j','s','o','n'};
+	char[] ct = (char[]){'C','o','n','t','e','n','t','-','T','y','p','e',':',' ','a','p','p','l','i','c','a','t','i','o','n','/','j','s','o','n'};
 	assert(raw.len >= ct.len);
 	bool found = false;
 	for (usz i = 0; i + ct.len <= raw.len; i++)
@@ -151,7 +151,7 @@ fn void test_build_response_includes_custom_headers() @test
 	res.headers.tinit();
 	res.headers.set("X-Custom-Header", "custom-value");
 	char[] raw = cono::response::build_response(res);
-	char[] hdr = (char[]){'X','-','C','u','s','t','o','m','-','H','e','a','d','e',':',' ','c','u','s','t','o','m','-','v','a','l','u','e'};
+	char[] hdr = (char[]){'X','-','C','u','s','t','o','m','-','H','e','a','d','e','r',':',' ','c','u','s','t','o','m','-','v','a','l','u','e'};
 	assert(raw.len >= hdr.len);
 	bool found = false;
 	for (usz i = 0; i + hdr.len <= raw.len; i++)

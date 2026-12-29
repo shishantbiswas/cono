@@ -29,9 +29,10 @@ fn String base64_encode(char[] data)
 	usz i = 0;
 	while (i < data.len)
 	{
-		int a = (int)data[i];
-		int b = (i + 1 < data.len) ? (int)data[i + 1] : 0;
-		int c = (i + 2 < data.len) ? (int)data[i + 2] : 0;
+		// Mask with 0xFF so signed `char` bytes >= 0x80 map to 0..255.
+		int a = (int)(data[i] & 0xFF);
+		int b = (i + 1 < data.len) ? (int)(data[i + 1] & 0xFF) : 0;
+		int c = (i + 2 < data.len) ? (int)(data[i + 2] & 0xFF) : 0;
 
 		int triple = (a << 16) | (b << 8) | c;
 
@@ -42,7 +43,6 @@ fn String base64_encode(char[] data)
 		i += 3;
 	}
 	String s = out.str_view();
-	out.free();
 	return s;
 }
 
@@ -50,7 +50,7 @@ fn String base64_encode(char[] data)
 // SHA-1 (RFC 3174)
 // ---------------------------------------------------------------------------
 
-fn int rotl(int x, int n) { return (x << n) | (x >> (32 - n)); }
+fn int rotl(int x, int n) { if (n == 0) return x; return (x << n) | ((x >> (32 - n)) & ((1 << n) - 1)); }
 
 fn int[] sha1(char[] data)
 {
@@ -78,7 +78,7 @@ fn int[] sha1(char[] data)
 	int[80] w;
 	for (usz blk = 0; blk < num_blocks; blk++)
 	{
-		char[] chunk = blocks[blk * 64 .. (blk + 1) * 64];
+		char[] chunk = blocks[blk * 64 .. (blk + 1) * 64 - 1];
 		for (usz t = 0; t < 16; t++)
 		{
 			w[t] = ((int)(char)chunk[t * 4] << 24) |
@@ -128,8 +128,6 @@ fn String ws_accept_key(String client_key)
 	combined.append(client_key);
 	combined.append(WS_GUID);
 	String s = combined.str_view();
-	combined.free();
-
 	int[] digest = sha1((char[])s.ptr[:s.len]);
 
 	DString db;
@@ -142,11 +140,13 @@ fn String ws_accept_key(String client_key)
 		db.append_char((char)(digest[i] & 0xFF));
 	}
 	char[] dba = db.str_view();
-	db.free();
 	return base64_encode(dba);
 }
 
 // Build the HTTP 101 Switching Protocols response for a WebSocket upgrade.
+// Note: the returned char[] aliases the local DString's buffer, which is not
+// freed here (tcp::write copies the data before the buffer can be reclaimed).
+// This mirrors the build_response() lifetime model.
 fn char[] ws_handshake_response(String accept_key)
 {
 	DString res;
@@ -158,7 +158,6 @@ fn char[] ws_handshake_response(String accept_key)
 	res.appendf("Server: cono/0.1.0\r\n");
 	res.appendf("\r\n");
 	String s = res.str_view();
-	res.free();
 	return (char[])s.ptr[:s.len];
 }
 
@@ -220,7 +219,6 @@ fn char[] ws_encode_frame(int opcode, char[] payload, bool fin)
 	}
 
 	String s = out.str_view();
-	out.free();
 	return (char[])s.ptr[:s.len];
 }
 
@@ -238,7 +236,6 @@ fn char[] ws_close_frame(int code, char[] reason)
 	out.append_char((char)(code & 0xFF));
 	out.append(reason);
 	char[] payload = out.str_view();
-	out.free();
 	return ws_encode_frame(8, payload, true);
 }
 

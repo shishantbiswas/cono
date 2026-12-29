@@ -106,8 +106,9 @@ fn void test_close_frame_has_code() @test
 	assert(frame.len >= 2);
 	// Close frame starts with 0x88 (fin + close opcode)
 	assert(frame[0] == 0x88);
-	// Second byte is mask bit + length (0x80 for server, no mask, len 2)
-	assert(frame[1] == 0x82); // not masked, length 2
+	// Second byte is mask bit + length: server frames are not masked, so
+	// mask bit is clear and length is 2 → 0x02.
+	assert(frame[1] == 0x02); // not masked, length 2
 	// Code 1000 = 0x03E8
 	assert(frame[2] == 0x03);
 	assert(frame[3] == 0xE8);

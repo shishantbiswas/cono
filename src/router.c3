@@ -58,6 +58,15 @@ fn void TrieNode.free(TrieNode* self)
 		mem::free(self.wildcard_child);
 		self.wildcard_child = null;
 	}
+	// Free the route registered at this node (stable_route) and its param
+	// name array. The same param_names array is referenced by _routes_storage,
+	// which only frees its backing array, not the RouteInfo contents.
+	if (self.route)
+	{
+		if (self.route.param_names.ptr != null) { free(self.route.param_names.ptr); }
+		free(self.route);
+		self.route = null;
+	}
 }
 
 struct Router

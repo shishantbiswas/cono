@@ -28,23 +28,12 @@ echo ""
 
 cd "$CONO_DIR"
 
-# Compile the @test modules together. autobahn_client.c3 is excluded: it is a
-# standalone program (fn int main) run against a live server via run_autobahn.sh,
-# not part of the c3c @test runner (which supplies its own main).
-"$C3C" compile-test -O0 \
-	test/enums_test.c3 \
-	test/types_test.c3 \
-	test/router_test.c3 \
-	test/http_parser_test.c3 \
-	test/http_parser_edge_test.c3 \
-	test/response_test.c3 \
-	test/response_builder_test.c3 \
-	test/websocket_frame_test.c3 \
-	test/websocket_conformance_test.c3 \
-	test/websocket_handshake_test.c3 \
-	test/middleware_chain_test.c3 \
-	test/router_edge_test.c3 \
-	test/uv_async_test.c3 \
+# Run the @test suite using project mode so project.json's sources and
+# dependency-search-paths resolve cono::enums, cono::http,
+# async::event_loop, co, etc. autobahn_client.c3 lives at repo root (not in
+# test-sources), so it's excluded — it's run against a live server via
+# run_autobahn.sh since it has its own fn int main.
+"$C3C" test \
     || { echo "ERROR: test compilation failed"; exit 1; }
 
 echo ""

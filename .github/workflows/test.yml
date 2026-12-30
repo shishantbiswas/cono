@@ -19,7 +19,8 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/c3lang/c3c.git c3c-src
           cd c3c-src
-          cmake -B build -S . -DC3_FETCH_LLVM=ON -DCMAKE_BUILD_TYPE=Release
+          cmake -B build -S . -DC3_FETCH_LLVM=ON -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_FLAGS="-Wno-error=maybe-uninitialized -Wno-maybe-uninitialized -Wno-error"
           cmake --build build -j
         timeout-minutes: 30
 

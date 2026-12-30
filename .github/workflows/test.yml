@@ -26,6 +26,7 @@ jobs:
 
       - name: Build vendor dependencies
         run: |
+          export PATH="$(pwd)/c3c-src/build:$PATH"
           cd vendor/c3co && c3c build
           cd ../c3io && c3c build
 

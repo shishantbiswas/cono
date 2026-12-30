@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake build-essential libuv1-dev
+
+      - name: Build C3 compiler from source
+        run: |
+          git clone --depth 1 https://github.com/c3lang/c3c.git c3c-src
+          cd c3c-src
+          cmake -B build -S . -DC3_FETCH_LLVM=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+        timeout-minutes: 30
+
+      - name: Build vendor dependencies
+        run: |
+          cd vendor/c3co && c3c build
+          cd ../c3io && c3c build
+
+      - name: Run cono test suite
+        run: |
+          C3C="$(pwd)/c3c-src/build/c3c" ./test/run_tests.sh

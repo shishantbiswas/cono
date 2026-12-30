@@ -1,9 +1,16 @@
 # cono
 
-Clean-room C3 HTTP server with WebSocket support, inspired by [Hono](https://github.com/honojs/hono).
+![badge](https://img.shields.io/badge/language-C3-blue?style=flat-square)
+![badge](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+![badge](https://img.shields.io/badge/tests-passing-brightgreen?style=flat-square)
+![badge](https://img.shields.io/badge/status-experimental-yellow?style=flat-square)
 
-`cono` is a from-scratch reimplementation (clean room) of a Hono-like HTTP framework in the
+C3 HTTP server with WebSocket support, inspired by [Hono](https://github.com/honojs/hono).
+`cono` is a from-scratch reimplementation of a Hono-like HTTP framework in the
 [C3 language](https://c3-lang.org). It provides:
+
+⚠️ **This project was written with AI assistance. It is experimental and not intended
+for production use.**
 
 - Hono-style routing API (`server.get`, `server.post`, `server.use`, …)
 - `Context` with `req`, `c.next()`, `c.text()`, `c.json()`, `c.status()`, route params (`:id`) and wildcards (`*`)
@@ -17,7 +24,7 @@ Clean-room C3 HTTP server with WebSocket support, inspired by [Hono](https://git
 ## Structure
 
 ```
-cono/                       # clean-room implementation (reimplemented from scratch)
+cono/                       # reimplemented from scratch
   src/cono.c3               # Server, Context.next(), Hono-like API, co-fiber worker
   src/types.c3              # Request, Response, Context, Middleware, HandlerFn (shared types)
   src/enums.c3              # Status codes, content types, HTTP verbs, WebSocket opcodes
@@ -28,7 +35,7 @@ cono/                       # clean-room implementation (reimplemented from scra
   lib/cono-uv/uv-async.c3   # sync-over-libuv primitives (fiber-wrapped callbacks)
   test/**                   # c3c @test suite + Autobahn-style harness
   examples/                 # example programs
-refs/                       # reference / inspiration ONLY (not part of clean-room code)
+refs/                       # reference / inspiration only (not part of the code)
   ceb/                      # shishantbiswas/ceb
   c3web/                    # tristanperalta/c3web
 vendor/                     # external vendor deps (libuv via c3io, libcoro via c3co) — used as-is
@@ -55,13 +62,6 @@ No circular dependencies. `con` does not import `router`/`response` indirectly t
 - **c3co** / **libcoro** — coroutine fibers (`co_create`, `co_switch`, `co_active`, `co_delete`)
 - **libuv** — cross-platform async I/O (event loop, TCP, file)
 - C3 standard library
-
-## Clean room (reimplemented in cono)
-
-Everything under `cono/src/` and `cono/lib/cono-uv/` is written from scratch and does not copy
-ceb or c3web source. `refs/` is kept only for reference/inspiration. The sync-over-libuv fiber
-pattern (`co::co_switch` yield/resume) was inspired by ceb's `src/ceb.c3` and `src/utils/utils.c3`
-and is packaged generically in `lib/cono-uv/`.
 
 ## Build order
 

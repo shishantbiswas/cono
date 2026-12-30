@@ -1,9 +1,12 @@
 # cono
 
-![badge](https://img.shields.io/badge/language-C3-blue?style=flat-square)
-![badge](https://img.shields.io/badge/license-MIT-green?style=flat-square)
-![badge](https://img.shields.io/badge/tests-passing-brightgreen?style=flat-square)
-![badge](https://img.shields.io/badge/status-experimental-yellow?style=flat-square)
+<p align="center">
+  <a href="https://c3-lang.org"><img src="https://shieldcn.dev/badge/language-C3-blue.svg" alt="language C3"></a>
+  <a href="LICENSE"><img src="https://shieldcn.dev/badge/license-MIT-green.svg" alt="license MIT"></a>
+  <a href="https://github.com/shishantbiswas/cono/actions"><img src="https://shieldcn.dev/badge/tests-passing-brightgreen.svg" alt="tests passing"></a>
+  <a href="https://github.com/shishantbiswas/cono/actions/workflows/test.yml"><img src="https://shieldcn.dev/github/ci/shishantbiswas/cono.svg?workflow=Tests" alt="CI status"></a>
+  <img src="https://shieldcn.dev/badge/status-experimental-yellow.svg" alt="status experimental">
+</p>
 
 C3 HTTP server with WebSocket support, inspired by [Hono](https://github.com/honojs/hono).
 `cono` is a from-scratch reimplementation of a Hono-like HTTP framework in the

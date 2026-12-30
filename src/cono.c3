@@ -58,6 +58,30 @@ fn void loop_entry(void* data)
 	g_loop.run()!!;
 }
 
+// Connection cleanup fiber. A connection worker that is finished switches
+// to this fiber; it deletes the worker fiber (from a different context, so
+// libco is happy) and frees the ServerConnectionCtx, then returns to the
+// loop fiber. This avoids self-deleting a fiber from its own stack, which
+// libco rejects.
+co::CoThread* cleanup_fiber;
+ServerConnectionCtx* g_cleanup_ctx;
+co::CoThread* g_loop_fiber;
+
+fn void cleanup_entry(void* data)
+{
+	(void)data;
+	while (true)
+	{
+		if (g_cleanup_ctx)
+		{
+			co::co_delete(g_cleanup_ctx.fiber);
+			free(g_cleanup_ctx);
+			g_cleanup_ctx = null;
+		}
+		co::co_switch(g_loop_fiber);
+	}
+}
+
 fn Server* Server.init(&self)
 {
 	self.middleware.init(mem);
@@ -182,6 +206,8 @@ fn void Server.start(&this, String host = "127.0.0.1", int port = 8080, uint bac
 
 	g_loop = this.loop;
 	this.loop_fiber = co::co_create(128 * 1024, &loop_entry);
+	g_loop_fiber = this.loop_fiber;
+	cleanup_fiber = co::co_create(64 * 1024, &cleanup_entry);
 	co::co_switch(this.loop_fiber);
 	defer this.loop.free();
 }
@@ -229,11 +255,6 @@ fn void on_read_async(tcp::TcpConnection* client, char[] data, void* user_data)
 	client.stop_read()!!;
 	ctx.read_buffer = data;
 	co::co_switch(ctx.fiber);
-	if (ctx.done)
-	{
-		co::co_delete(ctx.fiber);
-		free(ctx);
-	}
 }
 
 fn void on_write_async(tcp::TcpConnection* client, int status, void* user_data)
@@ -241,11 +262,6 @@ fn void on_write_async(tcp::TcpConnection* client, int status, void* user_data)
 	ServerConnectionCtx* ctx = (ServerConnectionCtx*)user_data;
 	ctx.write_done = true;
 	co::co_switch(ctx.fiber);
-	if (ctx.done)
-	{
-		co::co_delete(ctx.fiber);
-		free(ctx);
-	}
 }
 
 fn char[] on_alloc(
@@ -293,9 +309,7 @@ fn void connection_worker(void* data)
 				{
 					websocket::ws_do_handshake(conn_ctx.client, &conn_ctx.parser.request);
 					ws_run(conn_ctx.client, conn_ctx);
-					conn_ctx.done = true;
-					co::co_switch(conn_ctx.server.loop_fiber);
-					break;
+					break; // shared cleanup below closes the fiber
 				}
 
 				send_response(res, conn_ctx);
@@ -304,9 +318,12 @@ fn void connection_worker(void* data)
 		}
 
 		conn_ctx.parser.free();
+		if (catch err = conn_ctx.client.stop_read()) {} // ignore if already closing
 		conn_ctx.client.close();
 		conn_ctx.done = true;
-		co::co_switch(conn_ctx.server.loop_fiber);
+		g_cleanup_ctx = conn_ctx; // cleanup fiber deletes this fiber + ctx
+		co::co_switch(cleanup_fiber);
+		// never returns
 	};
 }
 
